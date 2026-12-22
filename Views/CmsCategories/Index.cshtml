@@ -1,0 +1,148 @@
+@model List<Category>
+@{
+    Layout = "_CmsLayout";
+    ViewData["Title"] = "Kategori Yönetimi";
+    var icons = new[] { "bi-lightning-charge", "bi-dribbble", "bi-activity", "bi-trophy", "bi-bag-heart", "bi-stars", "bi-gem", "bi-grid", "bi-fire", "bi-tag" };
+}
+
+<div class="row g-4">
+    <!-- Add Category -->
+    <div class="col-lg-4">
+        <div class="sa-card p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle text-primary me-2"></i>Yeni Kategori Ekle</h6>
+            <form asp-controller="CmsCategories" asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kategori Adı *</label>
+                    <input type="text" name="name" class="form-control rounded-3" required maxlength="80" placeholder="Örn: Outdoor & Trekking" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Açıklama</label>
+                    <textarea name="description" rows="2" class="form-control rounded-3" maxlength="300" placeholder="Kısa kategori açıklaması"></textarea>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-7">
+                        <label class="form-label small fw-semibold">İkon</label>
+                        <select name="icon" class="form-select rounded-3">
+                            @foreach (var ic in icons)
+                            {
+                                <option value="@ic">@ic</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label small fw-semibold">Sıra</label>
+                        <input type="number" name="displayOrder" value="@(Model.Count + 1)" class="form-control rounded-3" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-pill fw-semibold">Kategoriyi Ekle</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Category List -->
+    <div class="col-lg-8">
+        <div class="sa-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr class="small text-muted">
+                            <th class="ps-4">Kategori</th>
+                            <th>Slug</th>
+                            <th class="text-center">Ürün</th>
+                            <th>Durum</th>
+                            <th class="text-end pe-4">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="sa-category-icon" style="width:40px;height:40px;font-size:1.1rem;">
+                                            <i class="bi @c.Icon"></i>
+                                        </span>
+                                        <div>
+                                            <div class="fw-bold small">@c.Name</div>
+                                            <div class="text-muted" style="font-size:0.75rem;">Sıra: @c.DisplayOrder</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small"><code>@c.Slug</code></td>
+                                <td class="text-center"><span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">@c.Products.Count</span></td>
+                                <td>
+                                    <span class="badge @(c.IsActive ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary-emphasis") rounded-pill">
+                                        @(c.IsActive ? "Aktif" : "Pasif")
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-3"
+                                                data-bs-toggle="modal" data-bs-target="#editCatModal-@c.Id">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <form asp-controller="CmsCategories" asp-action="Delete" method="post" class="m-0" onsubmit="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@c.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-3"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Edit Modal -->
+                            <div class="modal fade" id="editCatModal-@c.Id" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content rounded-4 border-0">
+                                        <form asp-controller="CmsCategories" asp-action="Update" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@c.Id" />
+                                            <div class="modal-header border-0">
+                                                <h6 class="modal-title fw-bold">Kategoriyi Düzenle</h6>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-semibold">Ad</label>
+                                                    <input type="text" name="name" value="@c.Name" class="form-control rounded-3" required />
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-semibold">Açıklama</label>
+                                                    <textarea name="description" rows="2" class="form-control rounded-3">@c.Description</textarea>
+                                                </div>
+                                                <div class="row g-2 mb-3">
+                                                    <div class="col-7">
+                                                        <label class="form-label small fw-semibold">İkon</label>
+                                                        <select name="icon" class="form-select rounded-3">
+                                                            @foreach (var ic in icons)
+                                                            {
+                                                                <option value="@ic" selected="@(c.Icon == ic)">@ic</option>
+                                                            }
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-5">
+                                                        <label class="form-label small fw-semibold">Sıra</label>
+                                                        <input type="number" name="displayOrder" value="@c.DisplayOrder" class="form-control rounded-3" />
+                                                    </div>
+                                                </div>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" name="isActive" value="true" checked="@c.IsActive" />
+                                                    <label class="form-check-label small">Aktif</label>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer border-0">
+                                                <button type="button" class="btn btn-outline-secondary rounded-pill btn-sm" data-bs-dismiss="modal">İptal</button>
+                                                <button type="submit" class="btn btn-primary rounded-pill btn-sm px-4">Kaydet</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

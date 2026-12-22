@@ -1,0 +1,58 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Üye Ol";
+}
+
+<div class="container py-5">
+    <div class="sa-card p-4 p-md-5 mx-auto" style="max-width: 500px;">
+        <div class="text-center mb-4">
+            <span class="sa-brand-mark mx-auto mb-3" style="width:52px;height:52px;font-size:1.4rem;"><i class="bi bi-person-plus-fill"></i></span>
+            <h2 class="fw-bold mb-1">StoreApp Hesabı Oluştur</h2>
+            <p class="text-muted small">Özel indirimlerden yararlan, sipariş geçmişini tek yerden yönet.</p>
+        </div>
+
+        <form asp-controller="Account" asp-action="Register" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 small"></div>
+
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label small fw-semibold">Ad Soyad *</label>
+                <input asp-for="FullName" class="form-control rounded-3" placeholder="Kutay Ören" />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="Username" class="form-label small fw-semibold">Kullanıcı Adı *</label>
+                    <input asp-for="Username" class="form-control rounded-3" placeholder="kutayoren" />
+                    <span asp-validation-for="Username" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label small fw-semibold">E-posta *</label>
+                    <input asp-for="Email" type="email" class="form-control rounded-3" placeholder="ornek@email.com" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label asp-for="Password" class="form-label small fw-semibold">Şifre *</label>
+                    <input asp-for="Password" type="password" class="form-control rounded-3" placeholder="En az 6 karakter" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ConfirmPassword" class="form-label small fw-semibold">Şifre Tekrar *</label>
+                    <input asp-for="ConfirmPassword" type="password" class="form-control rounded-3" />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-semibold mb-3">Kayıt Ol</button>
+            <div class="text-center small text-muted">
+                Zaten üye misin? <a asp-controller="Account" asp-action="Login" class="fw-semibold text-primary">Giriş Yap</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

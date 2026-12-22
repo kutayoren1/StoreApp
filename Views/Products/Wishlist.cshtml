@@ -1,0 +1,90 @@
+@{
+    ViewData["Title"] = "Favorilerim";
+}
+
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Favorilerim</h1>
+            <p class="text-muted small mb-0">Beğendiğiniz ürünleri tek tıkla sepetinize ekleyebilirsiniz.</p>
+        </div>
+        <button id="clearWishlistBtn" type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 d-none">
+            <i class="bi bi-trash me-1"></i>Listeyi Temizle
+        </button>
+    </div>
+
+    <div id="wishlistContainer" class="row g-4">
+        <div class="col-12 text-center py-5 text-muted">
+            <div class="spinner-border spinner-border-sm me-2"></div>Favoriler yükleniyor...
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (async function () {
+            const container = document.getElementById('wishlistContainer');
+            const clearBtn = document.getElementById('clearWishlistBtn');
+            const ids = window.saWishlist ? window.saWishlist.getIds() : [];
+
+            function renderEmpty() {
+                clearBtn.classList.add('d-none');
+                container.innerHTML = `
+                    <div class="col-12">
+                        <div class="sa-card p-5 text-center">
+                            <i class="bi bi-heart display-4 text-muted d-block mb-3"></i>
+                            <h5 class="fw-bold">Favori listeniz henüz boş</h5>
+                            <p class="text-muted mb-4">Ürün kartlarındaki kalp ikonuna tıklayarak favorilerinizi burada toplayabilirsiniz.</p>
+                            <a href="/Products" class="btn btn-primary rounded-pill px-4 fw-semibold">Ürünleri Keşfet</a>
+                        </div>
+                    </div>`;
+            }
+
+            if (!ids.length) {
+                renderEmpty();
+                return;
+            }
+
+            try {
+                const res = await fetch('/Products/WishlistItems?ids=' + encodeURIComponent(ids.join(',')));
+                const items = await res.json();
+                if (!items || !items.length) {
+                    renderEmpty();
+                    return;
+                }
+
+                clearBtn.classList.remove('d-none');
+                clearBtn.addEventListener('click', () => {
+                    window.saWishlist.saveIds([]);
+                    renderEmpty();
+                });
+
+                container.innerHTML = items.map(p => `
+                    <div class="col-sm-6 col-lg-3" data-wish-card="${p.id}">
+                        <div class="sa-product-card">
+                            <div class="sa-product-media">
+                                <button type="button" class="sa-wishlist-btn is-active js-wishlist-toggle" data-product-id="${p.id}" onclick="setTimeout(() => { const c = document.querySelector('[data-wish-card=&quot;${p.id}&quot;]'); if(c) c.remove(); if(!window.saWishlist.getIds().length) location.reload(); }, 60)">
+                                    <i class="bi bi-heart-fill"></i>
+                                </button>
+                                <a href="/Products/Details/${p.id}" class="d-block w-100 h-100">
+                                    <img src="${p.imageUrl}" alt="" />
+                                </a>
+                            </div>
+                            <div class="p-3 d-flex flex-column flex-grow-1">
+                                <span class="text-uppercase fw-semibold text-primary" style="font-size:0.72rem;">${p.brand}</span>
+                                <a href="/Products/Details/${p.id}" class="text-reset"><h6 class="fw-bold text-truncate mt-1 mb-3">${p.name}</h6></a>
+                                <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top">
+                                    <span class="sa-price-now">${Number(p.price).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</span>
+                                    ${p.stock > 0
+                                        ? `<button type="button" class="btn btn-primary btn-sm rounded-pill px-3 js-add-to-cart" data-product-id="${p.id}"><i class="bi bi-bag-plus me-1"></i>Ekle</button>`
+                                        : `<span class="badge bg-secondary rounded-pill">Tükendi</span>`}
+                                </div>
+                            </div>
+                        </div>
+                    </div>`).join('');
+            } catch {
+                renderEmpty();
+            }
+        })();
+    </script>
+}

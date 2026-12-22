@@ -1,0 +1,76 @@
+@model CustomerProfileViewModel
+@{
+    ViewData["Title"] = "Hesabım";
+}
+
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="sa-card p-4">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="sa-brand-mark" style="width:54px;height:54px;font-size:1.5rem;">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0">@(Model.User.FullName ?? Model.User.Username)</h5>
+                        <div class="small text-muted">@@@Model.User.Username • <span class="badge bg-primary-subtle text-primary-emphasis">@Model.User.Role</span></div>
+                    </div>
+                </div>
+
+                <div class="small d-flex flex-column gap-2 pb-3 border-bottom mb-3">
+                    <div><i class="bi bi-envelope text-primary me-2"></i>@(Model.User.Email ?? "-")</div>
+                    <div><i class="bi bi-calendar3 text-primary me-2"></i>Kayıt: @Model.User.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</div>
+                    <div><i class="bi bi-bag-check text-primary me-2"></i>Toplam Sipariş: <strong>@Model.Orders.Count</strong></div>
+                </div>
+
+                @if (Model.User.Role is "Admin" or "Editor")
+                {
+                    <a asp-controller="CmsDashboard" asp-action="Index" class="btn btn-primary w-100 rounded-pill fw-semibold mb-2">
+                        <i class="bi bi-speedometer2 me-1"></i>Yönetim Paneline Git
+                    </a>
+                }
+                <form asp-controller="Auth" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger w-100 rounded-pill btn-sm">
+                        <i class="bi bi-box-arrow-right me-1"></i>Güvenli Çıkış
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="sa-card p-4">
+                <h4 class="fw-bold mb-4">Sipariş Geçmişim</h4>
+                @if (!Model.Orders.Any())
+                {
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-bag display-5 d-block mb-3"></i>
+                        Henüz siparişiniz bulunmuyor.
+                        <div class="mt-3">
+                            <a asp-controller="Products" asp-action="Index" class="btn btn-primary rounded-pill px-4">Alışverişe Başla</a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var o in Model.Orders)
+                        {
+                            <div class="p-3 rounded-4 border d-flex flex-wrap justify-content-between align-items-center gap-3">
+                                <div>
+                                    <div class="fw-bold font-monospace text-primary">@o.OrderNumber</div>
+                                    <div class="small text-muted">@o.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm") • @o.Items.Sum(i => i.Quantity) ürün</div>
+                                </div>
+                                <span class="badge @o.Status.ToBadgeClass() rounded-pill px-3 py-2">@o.Status.ToTurkishLabel()</span>
+                                <div class="fw-bold">@o.TotalAmount.ToString("N2") ₺</div>
+                                <a asp-controller="Orders" asp-action="Track" asp-route-orderNumber="@o.OrderNumber" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                    Takip Et
+                                </a>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

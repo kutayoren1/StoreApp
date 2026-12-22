@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using MyAspNetCoreApp.Web.Models;
+using Microsoft.EntityFrameworkCore;
+using StoreApp.Data;
 using StoreApp.Models;
 using StoreApp.Services;
-using System.Diagnostics;
+using StoreApp.ViewModels;
 
 namespace StoreApp.Controllers
 {
@@ -19,14 +21,66 @@ namespace StoreApp.Controllers
             _context = context;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            // Language Integrated Query (LINQ) to get the latest 5 featured products
-            var featuredProducts = _context.Products
+            var activeInStockQuery = _context.Products
+                .AsNoTracking()
+                .Include(p => p.Category)
+                .Include(p => p.Reviews)
+                .Where(p => p.IsActive && (p.Stock ?? 0) > 0);
+
+            var featuredProducts = await activeInStockQuery
+                .Where(p => p.IsFeatured)
                 .OrderByDescending(p => p.Id)
-                .Take(5)
-                .ToList();
-            return View(featuredProducts);
+                .Take(8)
+                .ToListAsync();
+
+            if (featuredProducts.Count == 0)
+            {
+                featuredProducts = await activeInStockQuery
+                    .OrderByDescending(p => p.Id)
+                    .Take(8)
+                    .ToListAsync();
+            }
+
+            var newArrivals = await activeInStockQuery
+                .OrderByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id)
+                .Take(4)
+                .ToListAsync();
+
+            var categories = await _context.Categories
+                .AsNoTracking()
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.DisplayOrder)
+                .Select(c => new CategorySummaryViewModel
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Slug = c.Slug,
+                    Description = c.Description,
+                    Icon = c.Icon,
+                    ProductCount = c.Products.Count(p => p.IsActive && (p.Stock ?? 0) > 0)
+                })
+                .ToListAsync();
+
+            var highlightCoupon = await _context.Coupons
+                .AsNoTracking()
+                .Where(c => c.IsActive && (!c.ExpiresAt.HasValue || c.ExpiresAt.Value >= DateTime.UtcNow))
+                .OrderByDescending(c => c.DiscountPercent)
+                .FirstOrDefaultAsync();
+
+            var vm = new HomeIndexViewModel
+            {
+                FeaturedProducts = featuredProducts,
+                NewArrivals = newArrivals,
+                Categories = categories,
+                TotalProductCount = await activeInStockQuery.CountAsync(),
+                TotalCategoryCount = categories.Count,
+                HighlightCoupon = highlightCoupon
+            };
+
+            return View(vm);
         }
 
         public IActionResult AboutUs()
@@ -37,7 +91,7 @@ namespace StoreApp.Controllers
         [HttpGet]
         public IActionResult Contact()
         {
-            return View();
+            return View(new ContactViewModel());
         }
 
         [HttpPost]
@@ -49,18 +103,38 @@ namespace StoreApp.Controllers
                 return View(model);
             }
 
+            // Always persist message to the database so it appears in CMS Inbox
+            var entity = new ContactMessage
+            {
+                Name = model.Name.Trim(),
+                Email = model.Email.Trim(),
+                Phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim(),
+                Subject = string.IsNullOrWhiteSpace(model.Subject) ? "Genel İletişim" : model.Subject.Trim(),
+                Message = model.Message.Trim(),
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.ContactMessages.Add(entity);
+            await _context.SaveChangesAsync();
+
             try
             {
                 await _emailService.SendContactEmailAsync(model);
-                TempData["SuccessMessage"] = "Your message has been sent successfully!";
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "An error occurred while sending the contact message.");
-                TempData["ErrorMessage"] = "An error occurred while sending your message. Please try again later.";
+                _logger.LogWarning(ex, "İletişim mesajı veritabanına kaydedildi ancak SMTP e-postası gönderilemedi.");
             }
 
-            return RedirectToAction("Contact");
+            TempData["SuccessMessage"] = "Mesajınız başarıyla alındı! Destek ekibimiz en kısa sürede sizinle iletişime geçecektir.";
+            return RedirectToAction(nameof(Contact));
+        }
+
+        public IActionResult StatusCodePage(int code)
+        {
+            ViewData["StatusCode"] = code;
+            return View();
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

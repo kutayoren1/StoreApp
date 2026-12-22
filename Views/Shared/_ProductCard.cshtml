@@ -1,0 +1,74 @@
+@model Product
+@{
+    var img = string.IsNullOrWhiteSpace(Model.ImageUrl) ? "/ProductImages/nike_air_force_image.jpg" : Model.ImageUrl;
+    var avg = Model.AverageRating;
+    var count = Model.ReviewCount;
+}
+<div class="sa-product-card">
+    <div class="sa-product-media">
+        <div class="sa-product-badges">
+            @if (Model.HasDiscount)
+            {
+                <span class="badge bg-danger rounded-pill px-2 py-1 shadow-sm">-%@Model.DiscountPercentage</span>
+            }
+            @if (!Model.IsInStock)
+            {
+                <span class="badge bg-dark rounded-pill px-2 py-1">Tükendi</span>
+            }
+            else if (Model.EffectiveStock <= 5)
+            {
+                <span class="badge bg-warning text-dark rounded-pill px-2 py-1">Son @Model.EffectiveStock adet</span>
+            }
+        </div>
+        <button type="button" class="sa-wishlist-btn js-wishlist-toggle" data-product-id="@Model.Id" title="Favorilere Ekle" aria-label="Favorilere Ekle">
+            <i class="bi bi-heart"></i>
+        </button>
+        <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" class="d-block w-100 h-100">
+            <img src="@img" alt="@Model.Name" loading="lazy" />
+        </a>
+    </div>
+
+    <div class="p-3 d-flex flex-column flex-grow-1">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-uppercase fw-semibold text-primary" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+                @(Model.Brand ?? Model.Category?.Name ?? "StoreApp")
+            </span>
+            @if (count > 0)
+            {
+                <span class="small text-muted d-inline-flex align-items-center gap-1" style="font-size: 0.78rem;">
+                    <i class="bi bi-star-fill text-warning"></i>@avg.ToString("0.0") <span class="opacity-75">(@count)</span>
+                </span>
+            }
+        </div>
+
+        <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" class="text-reset">
+            <h6 class="fw-bold mb-1 text-truncate" title="@Model.Name">@Model.Name</h6>
+        </a>
+        <p class="small text-muted mb-3 flex-grow-1" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+            @Model.Description
+        </p>
+
+        <div class="d-flex align-items-end justify-content-between gap-2 pt-2 border-top">
+            <div>
+                @if (Model.HasDiscount)
+                {
+                    <div class="sa-price-old">@Model.OriginalPrice!.Value.ToString("N2") ₺</div>
+                }
+                <div class="sa-price-now">@Model.Price.ToString("N2") ₺</div>
+            </div>
+
+            @if (Model.IsInStock)
+            {
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold js-add-to-cart" data-product-id="@Model.Id">
+                    <i class="bi bi-bag-plus me-1"></i>Ekle
+                </button>
+            }
+            else
+            {
+                <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                    İncele
+                </a>
+            }
+        </div>
+    </div>
+</div>

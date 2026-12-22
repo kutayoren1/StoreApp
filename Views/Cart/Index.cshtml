@@ -1,0 +1,140 @@
+@model CartViewModel
+@{
+    ViewData["Title"] = "Sepetim";
+}
+
+<div class="container py-5">
+    <h1 class="fw-bold mb-4"><i class="bi bi-bag-check text-primary me-2"></i>Alışveriş Sepetim</h1>
+
+    @if (!Model.Items.Any())
+    {
+        <div class="sa-card p-5 text-center">
+            <i class="bi bi-bag-x display-3 text-muted d-block mb-3"></i>
+            <h4 class="fw-bold mb-2">Sepetinizde ürün bulunmuyor</h4>
+            <p class="text-muted mb-4">Yeni sezon ürünlerimizi inceleyip hemen alışverişe başlayabilirsiniz.</p>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-primary btn-lg rounded-pill px-5 fw-semibold">
+                Ürünleri Keşfet
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <!-- Cart Lines -->
+            <div class="col-lg-8">
+                <!-- Free shipping bar -->
+                <div class="sa-card p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center small mb-2">
+                        @if (Model.AmountToFreeShipping > 0)
+                        {
+                            <span><i class="bi bi-truck text-primary me-1"></i>Ücretsiz kargo için <strong>@Model.AmountToFreeShipping.ToString("N2") ₺</strong> daha ekleyin.</span>
+                        }
+                        else
+                        {
+                            <span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Tebrikler! Siparişiniz Ücretsiz Kargo kapsamındadır.</span>
+                        }
+                        <span class="fw-semibold text-primary">%@Model.FreeShippingProgressPercent</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-primary progress-bar-striped" style="width: @Model.FreeShippingProgressPercent%"></div>
+                    </div>
+                </div>
+
+                <div class="sa-card p-4">
+                    @foreach (var item in Model.Items)
+                    {
+                        var img = string.IsNullOrWhiteSpace(item.ImageUrl) ? "/ProductImages/nike_air_force_image.jpg" : item.ImageUrl;
+                        <div class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-3 py-3 border-bottom">
+                            <img src="@img" alt="@item.ProductName" style="width: 92px; height: 92px; object-fit: cover; border-radius: 0.9rem; background: #f1f5f9;" />
+
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="small text-primary fw-semibold">@(item.Brand ?? "StoreApp")</div>
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="fw-bold text-reset d-block text-truncate">
+                                    @item.ProductName
+                                </a>
+                                <div class="small text-muted mt-1">Birim Fiyat: @item.UnitPrice.ToString("N2") ₺ • Stok: @item.AvailableStock</div>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle js-mini-qty" style="width:32px;height:32px;" data-id="@item.ProductId" data-qty="@(item.Quantity - 1)">-</button>
+                                <span class="fw-bold px-2">@item.Quantity</span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle js-mini-qty" style="width:32px;height:32px;" data-id="@item.ProductId" data-qty="@(item.Quantity + 1)" disabled="@(item.Quantity >= item.AvailableStock)">+</button>
+                            </div>
+
+                            <div class="text-end" style="min-width: 110px;">
+                                <div class="fw-bold fs-6">@item.LineTotal.ToString("N2") ₺</div>
+                                <button type="button" class="btn btn-link btn-sm text-danger p-0 mt-1 js-mini-remove" data-id="@item.ProductId">
+                                    <i class="bi bi-trash me-1"></i>Kaldır
+                                </button>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="pt-3 d-flex justify-content-between align-items-center">
+                        <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary rounded-pill btn-sm px-3">
+                            <i class="bi bi-arrow-left me-1"></i>Alışverişe Devam Et
+                        </a>
+                        <span class="small text-muted">Toplam @Model.TotalItemCount adet ürün</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Summary + Coupon -->
+            <div class="col-lg-4">
+                <div class="sa-card p-4 sticky-lg-top" style="top: 86px;">
+                    <h5 class="fw-bold mb-3">Sipariş Özeti</h5>
+
+                    <!-- Coupon Form -->
+                    <div class="mb-4">
+                        @if (!string.IsNullOrWhiteSpace(Model.CouponCode))
+                        {
+                            <div class="d-flex justify-content-between align-items-center p-2 px-3 rounded-3 bg-success-subtle text-success-emphasis border border-success-subtle">
+                                <div class="small fw-semibold">
+                                    <i class="bi bi-ticket-perforated-fill me-1"></i>@Model.CouponCode (-%@Model.DiscountPercent)
+                                </div>
+                                <form asp-controller="Cart" asp-action="RemoveCoupon" method="post" class="m-0">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Kuponu Kaldır"><i class="bi bi-x-lg"></i></button>
+                                </form>
+                            </div>
+                        }
+                        else
+                        {
+                            <form asp-controller="Cart" asp-action="ApplyCoupon" method="post" class="input-group">
+                                @Html.AntiForgeryToken()
+                                <input type="text" name="code" class="form-control rounded-start-pill" placeholder="Kupon kodu (WELCOME10)" />
+                                <button type="submit" class="btn btn-outline-primary rounded-end-pill px-3 fw-semibold">Uygula</button>
+                            </form>
+                            <div class="small text-muted mt-1">İpucu: <code>WELCOME10</code> veya <code>SPORT20</code> deneyebilirsiniz.</div>
+                        }
+                    </div>
+
+                    <div class="d-flex justify-content-between small text-muted mb-2">
+                        <span>Ürünler Toplamı</span>
+                        <span>@Model.SubTotal.ToString("N2") ₺</span>
+                    </div>
+                    @if (Model.DiscountAmount > 0)
+                    {
+                        <div class="d-flex justify-content-between small text-success fw-semibold mb-2">
+                            <span>Kupon İndirimi (@Model.CouponCode)</span>
+                            <span>-@Model.DiscountAmount.ToString("N2") ₺</span>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between small text-muted mb-3">
+                        <span>Kargo Ücreti</span>
+                        <span>@(Model.ShippingCost == 0 ? "Ücretsiz" : Model.ShippingCost.ToString("N2") + " ₺")</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center fw-bold fs-5 pt-3 border-top mb-4">
+                        <span>Genel Toplam</span>
+                        <span class="text-primary">@Model.TotalAmount.ToString("N2") ₺</span>
+                    </div>
+
+                    <a asp-controller="Checkout" asp-action="Index" class="btn btn-primary btn-lg w-100 rounded-pill fw-semibold shadow-sm">
+                        Ödemeye Geç <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

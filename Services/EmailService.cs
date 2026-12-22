@@ -20,33 +20,40 @@ namespace StoreApp.Services
             var smtpServer = _configuration["EmailSettings:SmtpServer"] ?? "smtp.gmail.com";
             var smtpPortStr = _configuration["EmailSettings:SmtpPort"];
             int smtpPort = int.TryParse(smtpPortStr, out var port) ? port : 587;
-            var senderEmail = _configuration["EmailSettings:SenderEmail"] ?? "kutayoren78@gmail.com";
-            var senderPassword = _configuration["EmailSettings:SenderPassword"] ?? "";
-            var receiverEmail = _configuration["EmailSettings:ReceiverEmail"] ?? "kutayoren78@gmail.com";
+            var senderEmail = _configuration["EmailSettings:SenderEmail"] ?? string.Empty;
+            var senderPassword = _configuration["EmailSettings:SenderPassword"] ?? string.Empty;
+            var receiverEmail = _configuration["EmailSettings:ReceiverEmail"] ?? senderEmail;
             var enableSsl = !bool.TryParse(_configuration["EmailSettings:EnableSsl"], out var ssl) || ssl;
 
-            if (string.IsNullOrWhiteSpace(senderPassword))
+            if (string.IsNullOrWhiteSpace(senderEmail) || string.IsNullOrWhiteSpace(senderPassword) || string.IsNullOrWhiteSpace(receiverEmail))
             {
-                _logger.LogWarning("EmailSettings:SenderPassword is empty in appsettings.json. Email simulation mode: message from {Email} ({Name}) to {ReceiverEmail}", model.Email, model.Name, receiverEmail);
+                _logger.LogInformation(
+                    "SMTP kimlik bilgileri yapılandırılmamış; mesaj veritabanına kaydedildi (Simülasyon modu). Gönderen: {Email} ({Name})",
+                    model.Email, model.Name);
                 return;
             }
 
+            var subjectText = string.IsNullOrWhiteSpace(model.Subject)
+                ? $"[StoreApp İletişim] {model.Name} yeni mesaj gönderdi"
+                : $"[StoreApp İletişim] {model.Subject} - {model.Name}";
+
             using var mailMessage = new MailMessage
             {
-                From = new MailAddress(senderEmail, "StoreApp Contact Form"),
-                Subject = $"[StoreApp Contact] New Message from {model.Name}",
+                From = new MailAddress(senderEmail, "StoreApp İletişim Formu"),
+                Subject = subjectText,
                 Body = $@"<html>
-<body style='font-family: Arial, sans-serif; color: #333;'>
-    <h2>StoreApp - New Contact Form Message</h2>
-    <hr style='border: 1px solid #1abc9c;'/>
-    <p><strong>Username / Name:</strong> {WebUtility.HtmlEncode(model.Name)}</p>
-    <p><strong>Email:</strong> <a href='mailto:{WebUtility.HtmlEncode(model.Email)}'>{WebUtility.HtmlEncode(model.Email)}</a></p>
-    <p><strong>Phone:</strong> {WebUtility.HtmlEncode(model.Phone)}</p>
-    <p><strong>Date:</strong> {DateTime.Now:dd.MM.yyyy HH:mm:ss}</p>
-    <hr/>
-    <p><strong>Message:</strong></p>
-    <div style='background: #f9f9f9; padding: 15px; border-left: 4px solid #1abc9c; border-radius: 4px; white-space: pre-wrap;'>
+<body style='font-family: Inter, Segoe UI, Arial, sans-serif; color: #1e293b; background: #f8fafc; padding: 24px;'>
+    <div style='max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 28px; border: 1px solid #e2e8f0;'>
+        <h2 style='margin-top:0; color: #0f172a;'>StoreApp — Yeni İletişim Mesajı</h2>
+        <hr style='border: none; border-top: 2px solid #2563eb; margin: 16px 0;'/>
+        <p><strong>Ad Soyad:</strong> {WebUtility.HtmlEncode(model.Name)}</p>
+        <p><strong>E-posta:</strong> <a href='mailto:{WebUtility.HtmlEncode(model.Email)}'>{WebUtility.HtmlEncode(model.Email)}</a></p>
+        <p><strong>Telefon:</strong> {WebUtility.HtmlEncode(model.Phone)}</p>
+        <p><strong>Konu:</strong> {WebUtility.HtmlEncode(model.Subject)}</p>
+        <p><strong>Tarih:</strong> {DateTime.Now:dd.MM.yyyy HH:mm:ss}</p>
+        <div style='background: #f1f5f9; padding: 16px; border-left: 4px solid #2563eb; border-radius: 8px; white-space: pre-wrap; margin-top: 16px;'>
 {WebUtility.HtmlEncode(model.Message)}
+        </div>
     </div>
 </body>
 </html>",
@@ -66,7 +73,7 @@ namespace StoreApp.Services
             };
 
             await smtpClient.SendMailAsync(mailMessage);
-            _logger.LogInformation("Contact email successfully sent to {ReceiverEmail} from {SenderEmail}", receiverEmail, senderEmail);
+            _logger.LogInformation("İletişim e-postası gönderildi: {ReceiverEmail}", receiverEmail);
         }
     }
 }

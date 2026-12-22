@@ -1,49 +1,60 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
-using MyAspNetCoreApp.Web.Models;
+using StoreApp.Data;
 using StoreApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-// 1. Kimlik doğrulama servisini projeye dahil ediyoruz ve Cookie şemasını seçiyoruz
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
-        // Kullanıcı giriş yapmamışsa yönlendirileceği adres
         options.LoginPath = "/cms/login";
-
-        // Yetkisi olmayan bir yere girmeye çalışırsa yönlendirileceği adres (isteğe bağlı)
-        options.AccessDeniedPath = "/cms/login";
-
-        // Çerezin tarayıcıda kalacağı süre (Örn: 60 dakika)
-        options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+        options.AccessDeniedPath = "/Auth/AccessDenied";
+        options.ExpireTimeSpan = TimeSpan.FromHours(4);
+        options.SlidingExpiration = true;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
     });
-// Add services to the container.
+
+builder.Services.AddAuthorization();
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromHours(4);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.Name = ".StoreApp.Session";
+});
 
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IPasswordHasherService, PasswordHasherService>();
+builder.Services.AddScoped<IImageService, ImageService>();
+builder.Services.AddScoped<ICartService, CartService>();
 
-builder.Services.AddDbContext<AppDbContext>(Options =>
+builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    Options.UseSqlServer(builder.Configuration.GetConnectionString("SqlCon"));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("SqlCon"));
 });
 
 var app = builder.Build();
 
+// Apply pending EF Core migrations & seed defaults cleanly on startup
+await DbInitializer.InitializeAsync(app.Services);
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
+app.UseStatusCodePagesWithReExecute("/Home/StatusCodePage", "?code={0}");
 app.UseHttpsRedirection();
-
 app.UseRouting();
-
+app.UseSession();
 app.UseAuthentication();
-
 app.UseAuthorization();
 
 app.MapStaticAssets();

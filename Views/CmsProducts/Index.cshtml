@@ -1,47 +1,181 @@
-﻿@{
-    ViewData["Title"] = "Index";
+﻿@model CmsProductsIndexViewModel
+@{
+    Layout = "_CmsLayout";
+    ViewData["Title"] = "Ürün Yönetimi";
 }
-@model List<Product>
-@if(TempData["Message"]!= null)
-{
-    <div class="alert alert-success" role="alert">
-        @TempData["Message"]
+
+<!-- Top Action & Summary Strip -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="d-flex flex-wrap gap-2">
+        <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-2">Toplam: @Model.TotalProducts</span>
+        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-2">Kritik Stok: @Model.LowStockCount</span>
+        <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill px-3 py-2">Tükenen: @Model.OutOfStockCount</span>
     </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="CmsProducts" asp-action="ExportCsv" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-download me-1"></i>CSV Dışa Aktar
+        </a>
+        <a asp-controller="CmsProducts" asp-action="Create" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Ürün Ekle
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="sa-card p-3 mb-4">
+    <form asp-controller="CmsProducts" asp-action="Index" method="get" class="row g-2 align-items-center">
+        <div class="col-md-4">
+            <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm rounded-3" placeholder="Ürün adı, marka veya SKU ara..." />
+        </div>
+        <div class="col-md-3">
+            <select name="categoryId" class="form-select form-select-sm rounded-3">
+                <option value="">Tüm Kategoriler</option>
+                @foreach (var cat in Model.Categories)
+                {
+                    <option value="@cat.Id" selected="@(Model.CategoryId == cat.Id)">@cat.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="stockFilter" class="form-select form-select-sm rounded-3">
+                <option value="">Tüm Stok Durumları</option>
+                <option value="in" selected="@(Model.StockFilter == "in")">Stokta (5+)</option>
+                <option value="low" selected="@(Model.StockFilter == "low")">Kritik Stok (1-5)</option>
+                <option value="out" selected="@(Model.StockFilter == "out")">Tükendi (0)</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm rounded-3 flex-grow-1">Filtrele</button>
+            <a asp-controller="CmsProducts" asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-3" title="Temizle"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Products Table -->
+<div class="sa-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr class="small text-muted">
+                    <th class="ps-4">Ürün</th>
+                    <th>Kategori</th>
+                    <th>Fiyat</th>
+                    <th>Stok</th>
+                    <th>Durum</th>
+                    <th class="text-end pe-4">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Products.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">Kriterlere uygun ürün bulunamadı.</td>
+                    </tr>
+                }
+                @foreach (var p in Model.Products)
+                {
+                    var img = string.IsNullOrWhiteSpace(p.ImageUrl) ? "/ProductImages/nike_air_force_image.jpg" : p.ImageUrl;
+                    <tr>
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="@img" alt="@p.Name" style="width: 52px; height: 52px; object-fit: cover; border-radius: 0.7rem; background:#f1f5f9;" />
+                                <div>
+                                    <div class="fw-bold small">
+                                        @p.Name
+                                        @if (p.IsFeatured)
+                                        {
+                                            <i class="bi bi-star-fill text-warning ms-1" title="Öne Çıkan"></i>
+                                        }
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">
+                                        @(p.Brand ?? "-") • <code>@(p.Sku ?? "-")</code>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="small">
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">@(p.Category?.Name ?? "Kategorisiz")</span>
+                        </td>
+                        <td>
+                            <div class="fw-bold small">@p.Price.ToString("N2") ₺</div>
+                            @if (p.HasDiscount)
+                            {
+                                <div class="text-muted text-decoration-line-through" style="font-size: 0.75rem;">@p.OriginalPrice!.Value.ToString("N2") ₺</div>
+                            }
+                        </td>
+                        <td>
+                            @if (p.EffectiveStock == 0)
+                            {
+                                <span class="badge bg-danger rounded-pill">Tükendi</span>
+                            }
+                            else if (p.EffectiveStock <= 5)
+                            {
+                                <span class="badge bg-warning text-dark rounded-pill">@p.EffectiveStock adet</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill">@p.EffectiveStock adet</span>
+                            }
+                        </td>
+                        <td>
+                            <form asp-controller="CmsProducts" asp-action="ToggleActive" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@p.Id" />
+                                <button type="submit" class="btn btn-sm rounded-pill px-2 py-0 @(p.IsActive ? "btn-outline-success" : "btn-outline-secondary")" style="font-size: 0.75rem;">
+                                    @(p.IsActive ? "Yayında" : "Pasif")
+                                </button>
+                            </form>
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="d-inline-flex gap-1">
+                                <a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id" target="_blank" class="btn btn-sm btn-outline-secondary rounded-3" title="Mağazada Gör">
+                                    <i class="bi bi-box-arrow-up-right"></i>
+                                </a>
+                                <a asp-controller="CmsProducts" asp-action="Update" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary rounded-3" title="Düzenle">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-3" title="Sil"
+                                        onclick="openDeleteModal(@p.Id, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.Name)))">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Safe POST Delete Modal -->
+<div class="modal fade" id="deleteProductModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Ürünü Sil</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0"><strong id="deleteProductName"></strong> adlı ürünü kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Vazgeç</button>
+                <form asp-controller="CmsProducts" asp-action="Delete" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="deleteProductId" />
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">Evet, Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openDeleteModal(id, name) {
+            document.getElementById('deleteProductId').value = id;
+            document.getElementById('deleteProductName').textContent = name;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteProductModal')).show();
+        }
+    </script>
 }
-<h1>Products</h1>
-<a asp-controller="CmsProducts" asp-action="Create">Create Product</a>
-<a asp-controller="Auth" asp-action="Logout">Logout</a>
-<table class="table">
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Price</th>
-            <th>Description</th>
-            <th>Stock</th>
-            <th>Image</th>
-            <th>Operations</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var product in Model)
-        {
-            <tr>
-                <td>@product.Name</td>
-                <td>@product.Price</td>
-                <td>@product.Description</td>
-                <td>@product.Stock</td>
-                <td><img src="@product.ImageUrl" alt="@product.Name" width="100" height="100" /></td>
-                <td>
-                    <a asp-controller="CmsProducts" asp-action="Update" asp-route-id="@product.Id">Update</a> |
-                    <a asp-controller="CmsProducts" asp-action="Delete" asp-route-id="@product.Id">Delete</a>
-                </td>
-            </tr>
-        }
-        @if (!Model.Any())
-        {
-            <tr>
-                <td colspan="5">No products available.</td>
-            </tr>
-        }
-    </tbody>
-</table>

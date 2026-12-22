@@ -1,0 +1,96 @@
+@model Order
+@{
+    Layout = "_CmsLayout";
+    ViewData["Title"] = $"Sipariş #{Model.OrderNumber}";
+}
+
+<div class="mb-3">
+    <a asp-controller="CmsOrders" asp-action="Index" class="small text-muted"><i class="bi bi-arrow-left me-1"></i>Siparişlere Dön</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="sa-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                <div>
+                    <h5 class="fw-bold font-monospace text-primary mb-0">@Model.OrderNumber</h5>
+                    <div class="small text-muted">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                </div>
+                <span class="badge @Model.Status.ToBadgeClass() fs-6 rounded-pill px-3 py-2">@Model.Status.ToTurkishLabel()</span>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr class="small text-muted">
+                            <th>Ürün</th>
+                            <th class="text-end">Birim</th>
+                            <th class="text-center">Adet</th>
+                            <th class="text-end">Toplam</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            var img = string.IsNullOrWhiteSpace(item.ProductImageUrl) ? "/ProductImages/nike_air_force_image.jpg" : item.ProductImageUrl;
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="@img" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:0.5rem;" />
+                                        <span class="small fw-semibold">@item.ProductName</span>
+                                    </div>
+                                </td>
+                                <td class="text-end small">@item.UnitPrice.ToString("N2") ₺</td>
+                                <td class="text-center small">@item.Quantity</td>
+                                <td class="text-end small fw-bold">@item.LineTotal.ToString("N2") ₺</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="small text-muted"><td colspan="3" class="text-end">Ara Toplam</td><td class="text-end">@Model.SubTotal.ToString("N2") ₺</td></tr>
+                        @if (Model.DiscountAmount > 0)
+                        {
+                            <tr class="small text-success"><td colspan="3" class="text-end">İndirim (@Model.CouponCode)</td><td class="text-end">-@Model.DiscountAmount.ToString("N2") ₺</td></tr>
+                        }
+                        <tr class="small text-muted"><td colspan="3" class="text-end">Kargo</td><td class="text-end">@(Model.ShippingCost == 0 ? "Ücretsiz" : Model.ShippingCost.ToString("N2") + " ₺")</td></tr>
+                        <tr class="fw-bold fs-6"><td colspan="3" class="text-end">Genel Toplam</td><td class="text-end text-primary">@Model.TotalAmount.ToString("N2") ₺</td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="sa-card p-4">
+            <h6 class="fw-bold mb-3">Sipariş Durumu</h6>
+            <form asp-controller="CmsOrders" asp-action="UpdateStatus" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="returnTo" value="details" />
+                <select name="status" class="form-select rounded-3 mb-3">
+                    @foreach (OrderStatus st in Enum.GetValues<OrderStatus>())
+                    {
+                        <option value="@st" selected="@(Model.Status == st)">@st.ToTurkishLabel()</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-primary w-100 rounded-pill fw-semibold">Durumu Güncelle</button>
+                <div class="small text-muted mt-2">Not: İptal edilen siparişlerin stokları otomatik iade edilir.</div>
+            </form>
+        </div>
+
+        <div class="sa-card p-4 small">
+            <h6 class="fw-bold mb-3">Müşteri ve Teslimat</h6>
+            <div class="fw-bold">@Model.CustomerName</div>
+            <div class="text-muted">@Model.CustomerEmail</div>
+            <div class="text-muted mb-2">@Model.CustomerPhone</div>
+            <div class="pt-2 border-top">@Model.ShippingAddress, <strong>@Model.City</strong></div>
+            <div class="mt-2">Ödeme: <strong>@Model.PaymentMethod</strong></div>
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <div class="mt-2 p-2 rounded-3" style="background: var(--sa-surface-alt);">
+                    <strong>Not:</strong> @Model.Notes
+                </div>
+            }
+        </div>
+    </div>
+</div>

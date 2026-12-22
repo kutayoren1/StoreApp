@@ -1,32 +1,190 @@
-﻿@{
-    ViewData["Title"] = "Index";
+﻿@model ProductCatalogViewModel
+@{
+    ViewData["Title"] = "Ürünler";
 }
-@model List<Product>
-<h1>Products</h1>
-<table class="table">
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Price</th>
-            <th>Description</th>
-            <th>Image</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var product in Model)
-        {
-            <tr>
-                <td>@product.Name</td>
-                <td>@product.Price</td>
-                <td>@product.Description</td>
-                <td><img src="@product.ImageUrl" alt="@product.Name" width="100" height="100" /></td>
-            </tr>
-        }
-        @if (!Model.Any())
-        {
-            <tr>
-                <td colspan="5">No products available.</td>
-            </tr>
-        }
-    </tbody>
-</table>
+
+<div class="container py-4">
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb small mb-1">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Ürünler</li>
+                </ol>
+            </nav>
+            <h1 class="fw-bold mb-0">Ürün Kataloğu</h1>
+        </div>
+        <div class="text-muted small">
+            Toplam <strong>@Model.TotalItems</strong> ürün bulundu
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Filter Sidebar -->
+        <aside class="col-lg-3">
+            <div class="sa-card p-4 sticky-lg-top" style="top: 86px;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-sliders me-2 text-primary"></i>Filtreler</h6>
+                    <a asp-controller="Products" asp-action="Index" class="small text-danger fw-medium">Temizle</a>
+                </div>
+
+                <form asp-controller="Products" asp-action="Index" method="get">
+                    <input type="hidden" name="sortBy" value="@Model.SortBy" />
+
+                    <!-- Search -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Arama</label>
+                        <input type="text" name="search" value="@Model.Search" class="form-control rounded-3" placeholder="Ürün adı, marka..." />
+                    </div>
+
+                    <!-- Categories -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Kategori</label>
+                        <select name="category" class="form-select rounded-3">
+                            <option value="">Tüm Kategoriler</option>
+                            @foreach (var cat in Model.Categories)
+                            {
+                                <option value="@cat.Slug" selected="@(Model.CategorySlug == cat.Slug)">
+                                    @cat.Name (@cat.ProductCount)
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Brands -->
+                    @if (Model.Brands.Any())
+                    {
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Marka</label>
+                            <select name="brand" class="form-select rounded-3">
+                                <option value="">Tüm Markalar</option>
+                                @foreach (var b in Model.Brands)
+                                {
+                                    <option value="@b" selected="@(Model.Brand == b)">@b</option>
+                                }
+                            </select>
+                        </div>
+                    }
+
+                    <!-- Price Range -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Fiyat Aralığı (₺)</label>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <input type="number" name="minPrice" value="@Model.MinPrice" class="form-control form-control-sm rounded-3" placeholder="Min" min="0" step="100" />
+                            </div>
+                            <div class="col-6">
+                                <input type="number" name="maxPrice" value="@Model.MaxPrice" class="form-control form-control-sm rounded-3" placeholder="Max" min="0" step="100" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Switches -->
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="chkDiscounted" name="onlyDiscounted" value="true" checked="@Model.OnlyDiscounted" />
+                        <label class="form-check-label small" for="chkDiscounted">Sadece İndirimdekiler</label>
+                    </div>
+                    <div class="form-check form-switch mb-4">
+                        <input class="form-check-input" type="checkbox" id="chkOutOfStock" name="includeOutOfStock" value="true" checked="@Model.IncludeOutOfStock" />
+                        <label class="form-check-label small" for="chkOutOfStock">Tükenenleri de Göster</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill fw-semibold">
+                        Filtreleri Uygula
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Product Grid -->
+        <div class="col-lg-9">
+            <!-- Sort Bar -->
+            <div class="sa-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex flex-wrap gap-2">
+                    @if (!string.IsNullOrWhiteSpace(Model.Search))
+                    {
+                        <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-2">Arama: @Model.Search</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.CategorySlug))
+                    {
+                        var catName = Model.Categories.FirstOrDefault(c => c.Slug == Model.CategorySlug)?.Name ?? Model.CategorySlug;
+                        <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-2">Kategori: @catName</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Brand))
+                    {
+                        <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-2">Marka: @Model.Brand</span>
+                    }
+                    @if (Model.OnlyDiscounted)
+                    {
+                        <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill px-3 py-2">İndirimli Ürünler</span>
+                    }
+                </div>
+
+                <form asp-controller="Products" asp-action="Index" method="get" class="d-flex align-items-center gap-2 ms-auto">
+                    <input type="hidden" name="search" value="@Model.Search" />
+                    <input type="hidden" name="category" value="@Model.CategorySlug" />
+                    <input type="hidden" name="brand" value="@Model.Brand" />
+                    <input type="hidden" name="minPrice" value="@Model.MinPrice" />
+                    <input type="hidden" name="maxPrice" value="@Model.MaxPrice" />
+                    @if (Model.OnlyDiscounted) { <input type="hidden" name="onlyDiscounted" value="true" /> }
+                    @if (Model.IncludeOutOfStock) { <input type="hidden" name="includeOutOfStock" value="true" /> }
+                    <label class="small text-muted text-nowrap mb-0">Sırala:</label>
+                    <select name="sortBy" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                        <option value="featured" selected="@(Model.SortBy == "featured")">Öne Çıkanlar</option>
+                        <option value="newest" selected="@(Model.SortBy == "newest")">En Yeniler</option>
+                        <option value="price_asc" selected="@(Model.SortBy == "price_asc")">Fiyat: Artan</option>
+                        <option value="price_desc" selected="@(Model.SortBy == "price_desc")">Fiyat: Azalan</option>
+                        <option value="rating" selected="@(Model.SortBy == "rating")">En Yüksek Puan</option>
+                    </select>
+                </form>
+            </div>
+
+            @if (!Model.Products.Any())
+            {
+                <div class="sa-card p-5 text-center">
+                    <i class="bi bi-search display-4 text-muted d-block mb-3"></i>
+                    <h5 class="fw-bold">Aramanıza uygun ürün bulunamadı</h5>
+                    <p class="text-muted mb-4">Filtre kriterlerinizi esneterek diğer ürünlerimize göz atabilirsiniz.</p>
+                    <a asp-controller="Products" asp-action="Index" class="btn btn-primary rounded-pill px-4">Tüm Ürünleri Göster</a>
+                </div>
+            }
+            else
+            {
+                <div class="row g-4">
+                    @foreach (var product in Model.Products)
+                    {
+                        <div class="col-sm-6 col-xl-4">
+                            <partial name="_ProductCard" model="product" />
+                        </div>
+                    }
+                </div>
+
+                @if (Model.TotalPages > 1)
+                {
+                    <nav class="mt-5" aria-label="Sayfalama">
+                        <ul class="pagination justify-content-center gap-1">
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                                    <a class="page-link rounded-3"
+                                       asp-controller="Products"
+                                       asp-action="Index"
+                                       asp-route-search="@Model.Search"
+                                       asp-route-category="@Model.CategorySlug"
+                                       asp-route-brand="@Model.Brand"
+                                       asp-route-minPrice="@Model.MinPrice"
+                                       asp-route-maxPrice="@Model.MaxPrice"
+                                       asp-route-onlyDiscounted="@(Model.OnlyDiscounted ? "true" : null)"
+                                       asp-route-includeOutOfStock="@(Model.IncludeOutOfStock ? "true" : null)"
+                                       asp-route-sortBy="@Model.SortBy"
+                                       asp-route-page="@i">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            }
+        </div>
+    </div>
+</div>

@@ -1,10 +1,21 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace StoreApp.Models
 {
     public class LoginViewModel
     {
-        public string username { get; set; }
-        public string password { get; set; }
+        [Required(ErrorMessage = "Kullanıcı adı zorunludur.")]
+        [Display(Name = "Kullanıcı Adı")]
+        public string Username { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Şifre zorunludur.")]
+        [DataType(DataType.Password)]
+        [Display(Name = "Şifre")]
+        public string Password { get; set; } = string.Empty;
+
+        [Display(Name = "Beni Hatırla")]
+        public bool RememberMe { get; set; }
+
+        public string? ReturnUrl { get; set; }
     }
 }

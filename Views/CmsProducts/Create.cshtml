@@ -1,23 +1,22 @@
-﻿@{
-    ViewData["Title"] = "Create Product";
+﻿@model ProductFormViewModel
+@{
+    Layout = "_CmsLayout";
+    ViewData["Title"] = "Yeni Ürün Ekle";
 }
-<h1>New Product</h1>
-@model Product
+
 <form asp-controller="CmsProducts" asp-action="Create" method="post" enctype="multipart/form-data">
-<label>Product Name:</label>
-<input type="text" asp-for="Name" />
-<br />
-<label>Price:</label>
-<input type="number" asp-for="Price" step="0.01" />
-<br />
-<label>Description:</label>
-<textarea asp-for="Description"></textarea>
-<br />
-<label>Stock:</label>
-<input type="number" asp-for="Stock" />
-<br />
-<label>Image:</label>
-<input type="file" asp-for="ImageFile" />
-<br />
-<button type="submit">Create</button>
+    @Html.AntiForgeryToken()
+    <partial name="_ProductForm" model="Model" />
 </form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('productImageInput')?.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('productImgPreview').src = URL.createObjectURL(file);
+            }
+        });
+    </script>
+}

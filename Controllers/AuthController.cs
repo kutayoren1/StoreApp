@@ -1,51 +1,120 @@
-﻿using Microsoft.AspNetCore.Authentication;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using StoreApp.Data;
 using StoreApp.Models;
-using System.Security.Claims;
+using StoreApp.Services;
+
 namespace StoreApp.Controllers
 {
     public class AuthController : Controller
     {
-        // GET: Kullanıcı /cms/login adresine gittiğinde çalışır, boş formu gösterir
+        private readonly AppDbContext _context;
+        private readonly IPasswordHasherService _passwordHasher;
+
+        public AuthController(AppDbContext context, IPasswordHasherService passwordHasher)
+        {
+            _context = context;
+            _passwordHasher = passwordHasher;
+        }
+
         [HttpGet("cms/login")]
-        public IActionResult Login()
+        public IActionResult Login(string? returnUrl = null)
+        {
+            if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("Editor")))
+            {
+                return RedirectToAction("Index", "CmsDashboard");
+            }
+
+            return View(new LoginViewModel { ReturnUrl = returnUrl });
+        }
+
+        [HttpPost("cms/login")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Login(LoginViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var username = model.Username.Trim();
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.Username == username && u.IsActive);
+
+            if (user == null || !_passwordHasher.VerifyPassword(model.Password, user.PasswordHash, out var needsRehash))
+            {
+                ModelState.AddModelError("", "Kullanıcı adı veya şifre hatalı.");
+                return View(model);
+            }
+
+            if (user.Role != "Admin" && user.Role != "Editor")
+            {
+                ModelState.AddModelError("", "Bu hesap yönetim paneline erişim yetkisine sahip değil.");
+                return View(model);
+            }
+
+            if (needsRehash)
+            {
+                user.PasswordHash = _passwordHasher.HashPassword(model.Password);
+            }
+
+            user.LastLoginAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            await SignInUserAsync(user, model.RememberMe);
+
+            if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+            {
+                return Redirect(model.ReturnUrl);
+            }
+
+            return RedirectToAction("Index", "CmsDashboard");
+        }
+
+        [HttpPost("cms/logout")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            TempData["SuccessMessage"] = "Güvenli bir şekilde çıkış yapıldı.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        [HttpGet]
+        public IActionResult AccessDenied()
         {
             return View();
         }
-        // POST: Kullanıcı form doldurup "Giriş Yap" dediğinde çalışır
-        [HttpPost("cms/login")]
-        public async Task<IActionResult> Login(LoginViewModel model)
+
+        internal async Task SignInUserAsync(User user, bool rememberMe)
         {
-            // ÖRNEK KONTROL: Burada veritabanındaki (DbContext) kullanıcı tablon ile 
-            // model.Username ve model.Password verilerini karşılaştırmalısın.
-            if (model.username == "admin" && model.password == "123456")
+            var claims = new List<Claim>
             {
-                // 1. Kullanıcının kimlik rozetini (Claim) hazırlıyoruz
-                var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.Name, model.username)
+                new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new(ClaimTypes.Name, user.Username),
+                new(ClaimTypes.Role, user.Role),
+                new("FullName", user.FullName ?? user.Username)
             };
 
-                var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-
-                // 2. Çerezi tarayıcıya yazdırıp oturumu başlatıyoruz (SignInAsync)
-                await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity));
-
-                // 3. Giriş başarılı olunca yönetim paneline yönlendiriyoruz
-                return RedirectToAction("Index", "CmsProducts"); // Kendi yönetim paneli controller adın neyse
+            if (!string.IsNullOrWhiteSpace(user.Email))
+            {
+                claims.Add(new Claim(ClaimTypes.Email, user.Email));
             }
 
-            // Bilgiler yanlışsa hata mesajı verip formu tekrar gösteriyoruz
-            ModelState.AddModelError("", "Wrong username or password!");
-            return View(model);
-        }
-        [HttpGet("cms/logout")]
-        public async Task<IActionResult> Logout()
-        {
-            // Oturum çerezini siliyoruz
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return RedirectToAction("Index", "Home"); // Anasayfaya yönlendiriyoruz
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            var properties = new AuthenticationProperties
+            {
+                IsPersistent = rememberMe,
+                ExpiresUtc = rememberMe ? DateTimeOffset.UtcNow.AddDays(14) : DateTimeOffset.UtcNow.AddHours(4)
+            };
+
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity),
+                properties);
         }
     }
 }

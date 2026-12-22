@@ -1,82 +1,208 @@
+@model HomeIndexViewModel
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = "Ana Sayfa";
 }
-@model List<Product>
-<head>
-    <link rel="stylesheet" href="~/css/home.css"/>
-</head>
 
-<div class="container my-5" style="margin-bottom: 1rem !important; margin-top: 1rem !important;">
-    <div class="text-center mb-4">
-        <h2 class="fw-bold">Featured Products</h2>
-        <p class="text-muted">Discover our most popular and handpicked collections.</p>
-    </div>
-    @if (!Model.Any())
-    {
-        <div class="alert alert-info text-center" role="alert">
-            No featured products available at the moment.
+<div class="container py-4">
+    <!-- 1. EDITORIAL HERO SECTION -->
+    <section class="sa-hero mb-5">
+        <img src="~/images/hero-sneaker.jpg" alt="StoreApp Yeni Sezon Koleksiyonu" class="sa-hero-bg" />
+        <div class="sa-hero-overlay"></div>
+        <div class="sa-hero-content">
+            <span class="sa-hero-pill mb-3">
+                <i class="bi bi-stars"></i> 2026 Yeni Sezon Koleksiyonu
+            </span>
+            <h1 class="display-4 fw-bold mb-3 lh-sm text-white">
+                Her Adımda Performans,<br />Her Detayda <span class="text-info">Orijinallik.</span>
+            </h1>
+            <p class="lead text-light opacity-75 mb-4" style="font-size: 1.05rem;">
+                Seçkin sneaker, futbol ve koşu koleksiyonlarını aynı gün kargo, şeffaf fiyat ve %100 orijinallik garantisiyle keşfet.
+            </p>
+            <div class="d-flex flex-wrap gap-3 mb-4">
+                <a asp-controller="Products" asp-action="Index" class="btn btn-primary btn-lg rounded-pill px-4 fw-semibold shadow">
+                    Koleksiyonu Keşfet <i class="bi bi-arrow-right ms-2"></i>
+                </a>
+                <a asp-controller="Products" asp-action="Index" asp-route-onlyDiscounted="true" class="btn btn-outline-light btn-lg rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-tag me-1"></i>Fırsatlara Bak
+                </a>
+            </div>
+            <div class="d-flex flex-wrap gap-4 pt-2 border-top border-light border-opacity-25 small text-light opacity-75">
+                <div><strong class="text-white fs-5 d-block">@Model.TotalProductCount+</strong>Stokta Hazır Ürün</div>
+                <div><strong class="text-white fs-5 d-block">@Model.TotalCategoryCount</strong>Özel Kategori</div>
+                <div><strong class="text-white fs-5 d-block">Aynı Gün</strong>Hızlı Kargo</div>
+            </div>
         </div>
-    }
-    else
+    </section>
+
+    <!-- 2. CATEGORIES SHOWCASE -->
+    @if (Model.Categories.Any())
     {
-        <!-- Slider with left/right navigation arrows wrapper -->
-        <div class="featured-carousel-wrapper">
-            <div class="owl-carousel owl-theme">
-                @foreach (var product in Model)
+        <section class="mb-5">
+            <div class="d-flex justify-content-between align-items-end mb-4">
+                <div>
+                    <span class="text-primary fw-semibold small text-uppercase">Kategoriler</span>
+                    <h2 class="fw-bold mb-0">Tarzına Göre Keşfet</h2>
+                </div>
+                <a asp-controller="Products" asp-action="Index" class="small fw-semibold text-primary">
+                    Tümünü Gör <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="row g-3">
+                @foreach (var cat in Model.Categories)
                 {
-                    <div class="item">
-                        <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden">
-                            <!-- Product Image -->
-                            <img src="@product.ImageUrl" alt="@product.Name" class="card-img-top" style="height: 250px; object-fit: cover;" />
-                            
-                            <!-- Product Details -->
-                            <div class="card-body text-center p-3">
-                                <h5 class="card-title fw-bold">@product.Name</h5>
-                                <p class="card-text text-muted small text-truncate">@product.Description</p>
-                                <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">@product.Price₺</span>
+                    <div class="col-6 col-md-4 col-lg">
+                        <a asp-controller="Products" asp-action="Index" asp-route-category="@cat.Slug" class="sa-category-card">
+                            <span class="sa-category-icon">
+                                <i class="bi @cat.Icon"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="fw-bold text-truncate">@cat.Name</div>
+                                <div class="small text-muted">@cat.ProductCount ürün</div>
                             </div>
-                        </div>
+                        </a>
                     </div>
                 }
             </div>
-        </div>
+        </section>
     }
-</div>
 
-<div class="text-center mt-4" style="margin-top: 0 !important;">
-    <a asp-controller="Products" asp-action="Index" class="btn btn-outline-primary btn-lg px-5 rounded-pill shadow-sm fw-semibold">
-        View All Products &rarr;
-    </a>
-</div>
+    <!-- 3. FEATURED PRODUCTS -->
+    <section class="mb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+            <div>
+                <span class="text-primary fw-semibold small text-uppercase">Öne Çıkanlar</span>
+                <h2 class="fw-bold mb-0">En Çok Tercih Edilenler</h2>
+            </div>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                Tüm Ürünler (@Model.TotalProductCount) <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
 
-@section Scripts {
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/owl.carousel.min.js"></script>
-    <script>
-        $(document).ready(function () {
-            $('.owl-carousel').owlCarousel({
-                loop: true,
-                margin: 20,
-                nav: true,
-                dots: true,
-                autoplay: true,
-                autoplayTimeout: 3500,
-                autoplayHoverPause: true,
-                navText: [
-                    '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/></svg>',
-                    '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/></svg>'
-                ],
-                responsive: {
-                    0: {
-                        items: 1
-                    },
-                    768: {
-                        items: 2
-                    },
-                    992: {
-                        items: 3
-                    }
+        @if (!Model.FeaturedProducts.Any())
+        {
+            <div class="sa-card p-5 text-center">
+                <i class="bi bi-box-seam display-5 text-muted mb-3 d-block"></i>
+                <h5 class="fw-bold">Henüz öne çıkan ürün bulunmuyor</h5>
+                <p class="text-muted mb-0">Yönetim panelinden yeni ürünler ekleyerek vitrininizi oluşturabilirsiniz.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var product in Model.FeaturedProducts)
+                {
+                    <div class="col-sm-6 col-lg-3">
+                        <partial name="_ProductCard" model="product" />
+                    </div>
                 }
-            });
-        });
-    </script>
-}
+            </div>
+        }
+    </section>
+
+    <!-- 4. CAMPAIGN / PROMO BANNER -->
+    <section class="sa-promo-banner mb-5">
+        <img src="~/images/promo-collection.jpg" alt="StoreApp Kampanya" />
+        <div class="sa-promo-banner-overlay"></div>
+        <div class="position-relative p-4 p-md-5" style="z-index: 2; max-width: 650px;">
+            <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-bold mb-3">
+                <i class="bi bi-percent me-1"></i>ÖZEL SEZON KAMPANYASI
+            </span>
+            @if (Model.HighlightCoupon != null)
+            {
+                <h2 class="display-6 fw-bold text-white mb-2">
+                    %@Model.HighlightCoupon.DiscountPercent İndirim Fırsatını Yakala
+                </h2>
+                <p class="text-light opacity-75 mb-4">
+                    @(Model.HighlightCoupon.Description ?? "Seçili siparişlerde anında geçerli özel kupon kodunu sepette kullan.")
+                    @if (Model.HighlightCoupon.MinOrderAmount > 0)
+                    {
+                        <span> (Minimum @Model.HighlightCoupon.MinOrderAmount.ToString("N0") ₺ sepet tutarında geçerli)</span>
+                    }
+                </p>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <button type="button" class="btn btn-light btn-lg rounded-pill px-4 fw-bold text-primary js-copy-coupon" data-code="@Model.HighlightCoupon.Code">
+                        <i class="bi bi-ticket-perforated me-2"></i>@Model.HighlightCoupon.Code
+                        <i class="bi bi-copy ms-2 small"></i>
+                    </button>
+                    <a asp-controller="Products" asp-action="Index" class="btn btn-outline-light btn-lg rounded-pill px-4">
+                        Alışverişe Başla
+                    </a>
+                </div>
+            }
+            else
+            {
+                <h2 class="display-6 fw-bold text-white mb-2">Yeni Sezon Seçkisi Yayında</h2>
+                <p class="text-light opacity-75 mb-4">2.500 ₺ üzeri tüm siparişlerde ücretsiz ve aynı gün kargo avantajıyla.</p>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-light btn-lg rounded-pill px-4 fw-bold text-primary">
+                    Alışverişe Başla
+                </a>
+            }
+        </div>
+    </section>
+
+    <!-- 5. NEW ARRIVALS -->
+    @if (Model.NewArrivals.Any())
+    {
+        <section class="mb-5">
+            <div class="d-flex justify-content-between align-items-end mb-4">
+                <div>
+                    <span class="text-primary fw-semibold small text-uppercase">Yeni Gelenler</span>
+                    <h2 class="fw-bold mb-0">En Yeni Eklenenler</h2>
+                </div>
+                <a asp-controller="Products" asp-action="Index" asp-route-sortBy="newest" class="small fw-semibold text-primary">
+                    Yeni Ürünlere Git <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="row g-4">
+                @foreach (var product in Model.NewArrivals)
+                {
+                    <div class="col-sm-6 col-lg-3">
+                        <partial name="_ProductCard" model="product" />
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <!-- 6. TRUST STRIP -->
+    <section class="pt-2">
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-3">
+                <div class="sa-card p-4 h-100 d-flex align-items-start gap-3">
+                    <span class="sa-category-icon"><i class="bi bi-patch-check-fill"></i></span>
+                    <div>
+                        <h6 class="fw-bold mb-1">%100 Orijinal Ürün</h6>
+                        <p class="small text-muted mb-0">Yetkili distribütör garantili ve faturalı orijinal ürünler.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="sa-card p-4 h-100 d-flex align-items-start gap-3">
+                    <span class="sa-category-icon"><i class="bi bi-truck"></i></span>
+                    <div>
+                        <h6 class="fw-bold mb-1">Aynı Gün Kargo</h6>
+                        <p class="small text-muted mb-0">16:00'ya kadar verilen siparişler aynı gün kargoya teslim edilir.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="sa-card p-4 h-100 d-flex align-items-start gap-3">
+                    <span class="sa-category-icon"><i class="bi bi-arrow-repeat"></i></span>
+                    <div>
+                        <h6 class="fw-bold mb-1">14 Gün Kolay İade</h6>
+                        <p class="small text-muted mb-0">Koşulsuz değişim ve hızlı geri ödeme güvencesi.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="sa-card p-4 h-100 d-flex align-items-start gap-3">
+                    <span class="sa-category-icon"><i class="bi bi-shield-lock-fill"></i></span>
+                    <div>
+                        <h6 class="fw-bold mb-1">Güvenli Alışveriş</h6>
+                        <p class="small text-muted mb-0">Uçtan uca şifreli ödeme ve şeffaf sipariş takip sistemi.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>

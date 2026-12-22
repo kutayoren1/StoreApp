@@ -1,0 +1,54 @@
+@model StoreApp.ViewComponents.CmsSidebarBadgesViewModel
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var isAdmin = User.IsInRole("Admin");
+}
+
+<div class="cms-nav-section">Genel Bakış</div>
+<a asp-controller="CmsDashboard" asp-action="Index" class="cms-nav-link @(ctrl == "CmsDashboard" ? "active" : "")">
+    <i class="bi bi-speedometer2"></i>
+    <span>Dashboard</span>
+</a>
+
+<div class="cms-nav-section">Katalog &amp; Satış</div>
+<a asp-controller="CmsProducts" asp-action="Index" class="cms-nav-link @(ctrl == "CmsProducts" ? "active" : "")">
+    <i class="bi bi-box-seam"></i>
+    <span>Ürünler</span>
+    @if (Model.LowStockProducts > 0)
+    {
+        <span class="badge bg-warning text-dark rounded-pill ms-auto" title="Düşük stok uyarısı">@Model.LowStockProducts</span>
+    }
+</a>
+<a asp-controller="CmsCategories" asp-action="Index" class="cms-nav-link @(ctrl == "CmsCategories" ? "active" : "")">
+    <i class="bi bi-tags"></i>
+    <span>Kategoriler</span>
+</a>
+<a asp-controller="CmsOrders" asp-action="Index" class="cms-nav-link @(ctrl == "CmsOrders" ? "active" : "")">
+    <i class="bi bi-receipt-cutoff"></i>
+    <span>Siparişler</span>
+    @if (Model.PendingOrders > 0)
+    {
+        <span class="badge bg-info text-dark rounded-pill ms-auto">@Model.PendingOrders</span>
+    }
+</a>
+<a asp-controller="CmsCoupons" asp-action="Index" class="cms-nav-link @(ctrl == "CmsCoupons" ? "active" : "")">
+    <i class="bi bi-ticket-perforated"></i>
+    <span>Kuponlar</span>
+</a>
+
+<div class="cms-nav-section">İletişim &amp; Sistem</div>
+<a asp-controller="CmsMessages" asp-action="Index" class="cms-nav-link @(ctrl == "CmsMessages" ? "active" : "")">
+    <i class="bi bi-inbox"></i>
+    <span>Mesajlar</span>
+    @if (Model.UnreadMessages > 0)
+    {
+        <span class="badge bg-danger rounded-pill ms-auto">@Model.UnreadMessages</span>
+    }
+</a>
+@if (isAdmin)
+{
+    <a asp-controller="CmsUsers" asp-action="Index" class="cms-nav-link @(ctrl == "CmsUsers" ? "active" : "")">
+        <i class="bi bi-people"></i>
+        <span>Kullanıcılar &amp; Roller</span>
+    </a>
+}

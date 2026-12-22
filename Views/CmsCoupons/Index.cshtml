@@ -1,0 +1,88 @@
+@model List<Coupon>
+@{
+    Layout = "_CmsLayout";
+    ViewData["Title"] = "Kupon & Kampanya Yönetimi";
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="sa-card p-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-ticket-perforated text-primary me-2"></i>Yeni Kupon Oluştur</h6>
+            <form asp-controller="CmsCoupons" asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kupon Kodu *</label>
+                    <input type="text" name="code" class="form-control rounded-3 text-uppercase" required maxlength="40" placeholder="Örn: YAZ15" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Açıklama</label>
+                    <input type="text" name="description" class="form-control rounded-3" maxlength="200" placeholder="Sezon sonu indirimi" />
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">İndirim (%) *</label>
+                        <input type="number" name="discountPercent" class="form-control rounded-3" min="1" max="90" value="15" required />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Min. Sepet (₺)</label>
+                        <input type="number" name="minOrderAmount" class="form-control rounded-3" min="0" step="50" value="0" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Son Kullanma Tarihi</label>
+                    <input type="date" name="expiresAt" class="form-control rounded-3" />
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-pill fw-semibold">Kuponu Oluştur</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="sa-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr class="small text-muted">
+                            <th class="ps-4">Kod</th>
+                            <th>İndirim</th>
+                            <th>Min. Tutar</th>
+                            <th>Kullanım</th>
+                            <th>Durum</th>
+                            <th class="text-end pe-4">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-bold font-monospace text-primary">@c.Code</div>
+                                    <div class="text-muted" style="font-size:0.75rem;">@(c.Description ?? "-")</div>
+                                </td>
+                                <td><span class="badge bg-success-subtle text-success-emphasis rounded-pill">-%@c.DiscountPercent</span></td>
+                                <td class="small">@c.MinOrderAmount.ToString("N0") ₺</td>
+                                <td class="small fw-semibold">@c.UsageCount kez</td>
+                                <td>
+                                    <form asp-controller="CmsCoupons" asp-action="Toggle" method="post" class="m-0">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@c.Id" />
+                                        <button type="submit" class="btn btn-sm rounded-pill py-0 px-2 @(c.IsActive ? "btn-outline-success" : "btn-outline-secondary")" style="font-size:0.75rem;">
+                                            @(c.IsActive ? "Aktif" : "Pasif")
+                                        </button>
+                                    </form>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <form asp-controller="CmsCoupons" asp-action="Delete" method="post" class="m-0" onsubmit="return confirm('Kupon silinsin mi?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@c.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-3"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

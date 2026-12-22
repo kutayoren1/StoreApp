@@ -1,0 +1,134 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Siparişi Tamamla";
+}
+
+<div class="container py-5">
+    <div class="mb-4">
+        <a asp-controller="Cart" asp-action="Index" class="small text-muted"><i class="bi bi-arrow-left me-1"></i>Sepete Dön</a>
+        <h1 class="fw-bold mt-1">Teslimat ve Ödeme</h1>
+    </div>
+
+    <form asp-controller="Checkout" asp-action="Index" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4 mb-4"></div>
+
+        <div class="row g-4">
+            <!-- Customer & Shipping Form -->
+            <div class="col-lg-7">
+                <div class="sa-card p-4 mb-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill text-primary me-2"></i>Teslimat Bilgileri</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="CustomerName" class="form-label small fw-semibold">Ad Soyad *</label>
+                            <input asp-for="CustomerName" class="form-control rounded-3" placeholder="Adınız Soyadınız" />
+                            <span asp-validation-for="CustomerName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CustomerEmail" class="form-label small fw-semibold">E-posta *</label>
+                            <input asp-for="CustomerEmail" type="email" class="form-control rounded-3" placeholder="ornek@email.com" />
+                            <span asp-validation-for="CustomerEmail" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CustomerPhone" class="form-label small fw-semibold">Telefon *</label>
+                            <input asp-for="CustomerPhone" type="tel" class="form-control rounded-3" placeholder="05XX XXX XX XX" />
+                            <span asp-validation-for="CustomerPhone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="City" class="form-label small fw-semibold">Şehir *</label>
+                            <input asp-for="City" class="form-control rounded-3" placeholder="İstanbul" />
+                            <span asp-validation-for="City" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="ShippingAddress" class="form-label small fw-semibold">Açık Adres *</label>
+                            <textarea asp-for="ShippingAddress" rows="3" class="form-control rounded-3" placeholder="Mahalle, cadde, sokak, bina ve daire numarası..."></textarea>
+                            <span asp-validation-for="ShippingAddress" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Notes" class="form-label small fw-semibold">Sipariş Notu (İsteğe bağlı)</label>
+                            <input asp-for="Notes" class="form-control rounded-3" placeholder="Kurye için özel not..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sa-card p-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-credit-card text-primary me-2"></i>Ödeme Yöntemi</h5>
+                    <div class="d-flex flex-column gap-2">
+                        <label class="p-3 rounded-3 border d-flex align-items-center gap-3" style="cursor:pointer;">
+                            <input class="form-check-input mt-0" type="radio" asp-for="PaymentMethod" value="Kredi / Banka Kartı" checked />
+                            <div>
+                                <div class="fw-semibold small">Kredi / Banka Kartı (Güvenli 3D Ödeme)</div>
+                                <div class="text-muted" style="font-size:0.78rem;">Tüm bankalara taksit ve anında onay</div>
+                            </div>
+                            <i class="bi bi-credit-card-2-front fs-4 text-primary ms-auto"></i>
+                        </label>
+                        <label class="p-3 rounded-3 border d-flex align-items-center gap-3" style="cursor:pointer;">
+                            <input class="form-check-input mt-0" type="radio" asp-for="PaymentMethod" value="Kapıda Ödeme" />
+                            <div>
+                                <div class="fw-semibold small">Kapıda Ödeme (Nakit / POS)</div>
+                                <div class="text-muted" style="font-size:0.78rem;">Teslimat anında kapıda ödeyin</div>
+                            </div>
+                            <i class="bi bi-cash-stack fs-4 text-success ms-auto"></i>
+                        </label>
+                        <label class="p-3 rounded-3 border d-flex align-items-center gap-3" style="cursor:pointer;">
+                            <input class="form-check-input mt-0" type="radio" asp-for="PaymentMethod" value="Havale / EFT" />
+                            <div>
+                                <div class="fw-semibold small">Havale / EFT</div>
+                                <div class="text-muted" style="font-size:0.78rem;">Banka transferi ile hızlı işlem</div>
+                            </div>
+                            <i class="bi bi-bank fs-4 text-info ms-auto"></i>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="col-lg-5">
+                <div class="sa-card p-4 sticky-lg-top" style="top: 86px;">
+                    <h5 class="fw-bold mb-3">Sipariş Özeti (@Model.Cart.TotalItemCount Ürün)</h5>
+                    <div class="d-flex flex-column gap-3 mb-4">
+                        @foreach (var item in Model.Cart.Items)
+                        {
+                            var img = string.IsNullOrWhiteSpace(item.ImageUrl) ? "/ProductImages/nike_air_force_image.jpg" : item.ImageUrl;
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="@img" alt="@item.ProductName" style="width:54px;height:54px;object-fit:cover;border-radius:0.6rem;" />
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="small fw-semibold text-truncate">@item.ProductName</div>
+                                    <div class="text-muted" style="font-size:0.78rem;">@item.Quantity × @item.UnitPrice.ToString("N2") ₺</div>
+                                </div>
+                                <div class="fw-bold small">@item.LineTotal.ToString("N2") ₺</div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="border-top pt-3 d-flex flex-column gap-2 small">
+                        <div class="d-flex justify-content-between text-muted">
+                            <span>Ara Toplam</span><span>@Model.Cart.SubTotal.ToString("N2") ₺</span>
+                        </div>
+                        @if (Model.Cart.DiscountAmount > 0)
+                        {
+                            <div class="d-flex justify-content-between text-success fw-semibold">
+                                <span>İndirim (@Model.Cart.CouponCode)</span><span>-@Model.Cart.DiscountAmount.ToString("N2") ₺</span>
+                            </div>
+                        }
+                        <div class="d-flex justify-content-between text-muted">
+                            <span>Kargo</span><span>@(Model.Cart.ShippingCost == 0 ? "Ücretsiz" : Model.Cart.ShippingCost.ToString("N2") + " ₺")</span>
+                        </div>
+                        <div class="d-flex justify-content-between fw-bold fs-5 pt-2 border-top mt-1">
+                            <span>Ödenecek Tutar</span>
+                            <span class="text-primary">@Model.Cart.TotalAmount.ToString("N2") ₺</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-semibold mt-4 shadow">
+                        <i class="bi bi-lock-fill me-2"></i>Siparişi Onayla
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

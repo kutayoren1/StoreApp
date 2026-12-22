@@ -1,0 +1,74 @@
+@model List<ContactMessage>
+@{
+    Layout = "_CmsLayout";
+    ViewData["Title"] = "Gelen Mesajlar";
+    var onlyUnread = (ViewData["OnlyUnread"] as bool?) ?? false;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex gap-2">
+        <a asp-controller="CmsMessages" asp-action="Index" class="btn btn-sm rounded-pill @(!onlyUnread ? "btn-primary" : "btn-outline-secondary")">Tüm Mesajlar</a>
+        <a asp-controller="CmsMessages" asp-action="Index" asp-route-onlyUnread="true" class="btn btn-sm rounded-pill @(onlyUnread ? "btn-danger" : "btn-outline-danger")">Sadece Okunmamışlar</a>
+    </div>
+    <span class="small text-muted">Toplam @Model.Count mesaj</span>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="sa-card p-5 text-center text-muted">
+        <i class="bi bi-inbox display-4 d-block mb-3"></i>
+        Görüntülenecek mesaj bulunmuyor.
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column gap-3">
+        @foreach (var m in Model)
+        {
+            <div class="sa-card p-4 @(m.IsRead ? "" : "border-start border-4 border-primary")">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            @if (!m.IsRead)
+                            {
+                                <span class="badge bg-primary rounded-pill">Yeni</span>
+                            }
+                            <h6 class="fw-bold mb-0">@(m.Subject ?? "İletişim Mesajı")</h6>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            <strong>@m.Name</strong> • <a href="mailto:@m.Email">@m.Email</a>
+                            @if (!string.IsNullOrWhiteSpace(m.Phone)) { <span> • @m.Phone</span> }
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small text-muted">@m.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                        <form asp-controller="CmsMessages" asp-action="ToggleRead" method="post" class="m-0">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@m.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-3" title="@(m.IsRead ? "Okunmadı İşaretle" : "Okundu İşaretle")">
+                                <i class="bi @(m.IsRead ? "bi-envelope" : "bi-envelope-open")"></i>
+                            </button>
+                        </form>
+                        <form asp-controller="CmsMessages" asp-action="Delete" method="post" class="m-0" onsubmit="return confirm('Mesaj silinsin mi?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@m.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-3"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </div>
+                </div>
+
+                <p class="mb-3 p-3 rounded-3 small" style="background: var(--sa-surface-alt); white-space: pre-wrap;">@m.Message</p>
+
+                <form asp-controller="CmsMessages" asp-action="SaveNote" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@m.Id" />
+                    <input type="text" name="adminNote" value="@m.AdminNote" class="form-control form-control-sm rounded-pill flex-grow-1" placeholder="İç yönetici notu ekle (örn: Telefonla dönüş yapıldı)..." />
+                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3">Notu Kaydet</button>
+                    <a href="mailto:@m.Email?subject=Re: @Uri.EscapeDataString(m.Subject ?? "StoreApp Destek")" class="btn btn-sm btn-primary rounded-pill px-3">
+                        <i class="bi bi-reply me-1"></i>E-posta ile Yanıtla
+                    </a>
+                </form>
+            </div>
+        }
+    </div>
+}

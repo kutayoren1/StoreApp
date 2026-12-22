@@ -1,0 +1,102 @@
+@model ProductFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-4 small"></div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="sa-card p-4">
+            <h6 class="fw-bold mb-3">Ürün Bilgileri</h6>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="Name" class="form-label small fw-semibold">Ürün Adı *</label>
+                    <input asp-for="Name" class="form-control rounded-3" placeholder="Örn: Nike Air Force 1 '07" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Brand" class="form-label small fw-semibold">Marka</label>
+                    <input asp-for="Brand" class="form-control rounded-3" placeholder="Nike, Adidas..." />
+                    <span asp-validation-for="Brand" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Sku" class="form-label small fw-semibold">SKU / Stok Kodu</label>
+                    <input asp-for="Sku" class="form-control rounded-3" placeholder="Boşsa otomatik oluşur" />
+                    <span asp-validation-for="Sku" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="CategoryId" class="form-label small fw-semibold">Kategori</label>
+                    <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select rounded-3">
+                        <option value="">Kategori Seçin</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label small fw-semibold">Açıklama *</label>
+                    <textarea asp-for="Description" rows="5" class="form-control rounded-3" placeholder="Ürün özellikleri, taban teknolojisi, malzeme bilgisi..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="sa-card p-4 mt-4">
+            <h6 class="fw-bold mb-3">Fiyatlandırma ve Stok</h6>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Price" class="form-label small fw-semibold">Satış Fiyatı (₺) *</label>
+                    <input asp-for="Price" type="number" step="0.01" class="form-control rounded-3" />
+                    <span asp-validation-for="Price" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="OriginalPrice" class="form-label small fw-semibold">İndirimsiz Fiyat (₺)</label>
+                    <input asp-for="OriginalPrice" type="number" step="0.01" class="form-control rounded-3" placeholder="Opsiyonel" />
+                    <span asp-validation-for="OriginalPrice" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Stock" class="form-label small fw-semibold">Stok Adedi *</label>
+                    <input asp-for="Stock" type="number" class="form-control rounded-3" />
+                    <span asp-validation-for="Stock" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="sa-card p-4 mb-4">
+            <h6 class="fw-bold mb-3">Ürün Görseli</h6>
+            <div class="mb-3 text-center">
+                <img id="productImgPreview"
+                     src="@(string.IsNullOrWhiteSpace(Model.ExistingImageUrl) ? "/ProductImages/nike_air_force_image.jpg" : Model.ExistingImageUrl)"
+                     alt="Önizleme"
+                     class="img-fluid rounded-4 border"
+                     style="max-height: 220px; width: 100%; object-fit: cover;" />
+            </div>
+
+            <label class="cms-dropzone d-block" for="productImageInput">
+                <i class="bi bi-cloud-arrow-up fs-2 text-primary d-block mb-1"></i>
+                <div class="small fw-semibold">Görsel seçin veya sürükleyin</div>
+                <div class="text-muted" style="font-size:0.75rem;">JPG, PNG, WEBP • Maks. 5 MB</div>
+            </label>
+            <input asp-for="ImageFile" id="productImageInput" type="file" accept=".jpg,.jpeg,.png,.webp" class="d-none" />
+            <span asp-validation-for="ImageFile" class="text-danger small d-block mt-2"></span>
+        </div>
+
+        <div class="sa-card p-4">
+            <h6 class="fw-bold mb-3">Yayın Ayarları</h6>
+            <div class="form-check form-switch mb-3">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label small fw-semibold">Mağazada Yayında</label>
+            </div>
+            <div class="form-check form-switch mb-4">
+                <input asp-for="IsFeatured" class="form-check-input" />
+                <label asp-for="IsFeatured" class="form-check-label small fw-semibold">Ana Sayfada Öne Çıkar</label>
+            </div>
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-semibold">
+                    <i class="bi bi-check-lg me-1"></i>@(isEdit ? "Değişiklikleri Kaydet" : "Ürünü Oluştur")
+                </button>
+                <a asp-controller="CmsProducts" asp-action="Index" class="btn btn-outline-secondary rounded-pill">İptal</a>
+            </div>
+        </div>
+    </div>
+</div>

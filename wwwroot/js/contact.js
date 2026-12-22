@@ -1,18 +1,21 @@
 ﻿const inputs = document.querySelectorAll(".input");
 
 function focusFunc() {
-  let parent = this.parentNode;
+  const parent = this.parentNode;
   parent.classList.add("focus");
 }
 
 function blurFunc() {
-  let parent = this.parentNode;
-  if (this.value == "") {
+  const parent = this.parentNode;
+  if (this.value.trim() === "") {
     parent.classList.remove("focus");
   }
 }
 
 inputs.forEach((input) => {
+  if (input.value && input.value.trim() !== "") {
+    input.parentNode.classList.add("focus");
+  }
   input.addEventListener("focus", focusFunc);
   input.addEventListener("blur", blurFunc);
 });
